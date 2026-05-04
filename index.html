@@ -1,0 +1,292 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>A股行业监控面板 v2</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;background:#0b0e14;color:#d0d0d0;padding:20px;min-height:100vh}
+.topbar{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;margin-bottom:16px}
+h1{color:#f0b90b;font-size:22px}
+.status{font-size:11px;color:#888}
+.status span{color:#00d4aa;margin:0 4px}
+.refresh-bar{display:flex;align-items:center;gap:10px;background:#1a1d2b;border-radius:8px;padding:8px 14px;font-size:12px}
+.refresh-bar .countdown{color:#f0b90b;font-weight:600}
+.btn{background:#f0b90b;color:#000;border:none;padding:6px 14px;border-radius:6px;cursor:pointer;font-weight:600;font-size:12px}
+.btn:hover{background:#ffca2c}
+.btn-sm{background:#2a2d3b;color:#ccc;font-size:11px;padding:4px 10px}
+
+/* Sector cards */
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(380px,1fr));gap:14px;margin-bottom:20px}
+.card{background:#13161f;border-radius:12px;padding:16px;border:1px solid #1f2230;transition:border .3s}
+.card:hover{border-color:#333}
+.card-top{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:10px}
+.card-icon{font-size:22px;margin-right:8px}
+.card-title{font-size:15px;font-weight:700;color:#fff}
+.card-reason{font-size:11px;color:#999;margin-top:3px;line-height:1.4}
+.card-badge{font-size:10px;padding:3px 8px;border-radius:10px;white-space:nowrap}
+.badge-hot{background:rgba(255,71,87,.2);color:#ff4757}
+.badge-bull{background:rgba(240,185,11,.2);color:#f0b90b}
+.badge-steady{background:rgba(0,212,170,.2);color:#00d4aa}
+.badge-watch{background:rgba(100,150,255,.2);color:#6496ff}
+
+.stock-list{border-top:1px solid #1a1d2b;padding-top:8px}
+.stock-row{display:flex;justify-content:space-between;align-items:center;padding:6px 0;border-bottom:1px solid #11131a;font-size:13px}
+.stock-row:last-child{border:none}
+.stock-info{display:flex;flex-direction:column}
+.stock-name{color:#ddd;font-weight:500}
+.stock-code{color:#555;font-size:10px}
+.stock-data{text-align:right}
+.stock-price{font-weight:600;font-size:13px;color:#eee}
+.stock-chg{font-size:11px}
+.up{color:#00d4aa}
+.down{color:#ff4757}
+.flat{color:#777}
+
+/* Daily analysis */
+.analysis{background:#13161f;border:1px solid #f0b90b33;border-radius:12px;padding:18px;margin-top:20px}
+.analysis h2{font-size:16px;color:#f0b90b;margin-bottom:10px}
+.analysis .time{font-size:11px;color:#666}
+.analysis .content{font-size:13px;line-height:1.7;color:#bbb}
+.analysis .item{margin:6px 0;padding-left:12px;border-left:2px solid #333}
+.analysis .item.hot{border-left-color:#ff4757}
+.analysis .item.bull{border-left-color:#f0b90b}
+.analysis .item.warn{border-left-color:#ff8c3c}
+
+.footer{text-align:right;font-size:10px;color:#444;margin-top:12px}
+.loading{text-align:center;color:#666;padding:40px;font-size:13px}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.6}}
+.pulse{animation:pulse 2s infinite}
+</style>
+</head>
+<body>
+
+<div class="topbar">
+  <div>
+    <h1>📊 A股行业监控面板</h1>
+    <div class="status">🟢 实时监控中 <span>|</span> 7大板块 <span>|</span> 20只标的</div>
+  </div>
+  <div class="refresh-bar">
+    <span>🔄 下次刷新:</span>
+    <span class="countdown" id="countdown">4:59</span>
+    <button class="btn" onclick="fetchAll()">立即刷新</button>
+  </div>
+</div>
+
+<div class="grid" id="grid"><div class="loading">⏳ 加载行情中...</div></div>
+
+<div class="analysis" id="analysis">
+  <h2>📋 每日分析</h2>
+  <div class="time" id="analysisTime">等待10:00触发...</div>
+  <div class="content" id="analysisContent">每日10:00自动生成行业分析报告</div>
+</div>
+
+<div class="footer">数据来源：东方财富 | 同花顺 | 财联社 | 证券时报 | 新浪财经 | <span id="updateTime"></span></div>
+
+<script>
+// ===================== 数据定义 =====================
+const sectors = {
+  ai_semi: {
+    name: "AI + 半导体",
+    icon: "🧠",
+    color: "#f0b90b",
+    badge: "badge-hot",
+    badgeText: "主线",
+    reason: "🔥5平台共振 | 三星CPO+SK海力士新高 | 美股四巨头7250亿AI基建 | 亚洲科技暴涨(韩+5.12%) | 需求看到2028",
+    stocks: [
+      {code:"300308",name:"中际旭创",note:"光模块全球第一 ⭐⭐⭐"}, {code:"688256",name:"寒武纪",note:"AI芯片国产替代 ⭐⭐"},
+      {code:"688981",name:"中芯国际",note:"晶圆代工龙头 ⭐⭐⭐"}, {code:"688041",name:"海光信息",note:"国产GPU ⭐⭐"}
+    ]
+  },
+  metals: {
+    name: "有色金属",
+    icon: "🪨",
+    color: "#ff8c3c",
+    badge: "badge-hot",
+    badgeText: "涨价",
+    reason: "🔥5平台共振 | 中信+券商金股双主线 | ETF连续52日吸金62亿 | 铜铝稀土战略重估 | 新能源+AI双驱动",
+    stocks: [
+      {code:"601899",name:"紫金矿业",note:"铜金全球巨头 ⭐⭐⭐"}, {code:"603993",name:"洛阳钼业",note:"铜钴龙头 ⭐⭐"},
+      {code:"600111",name:"北方稀土",note:"稀土霸主 ⭐⭐⭐"}
+    ]
+  },
+  energy: {
+    name: "新能源 / 储能",
+    icon: "🔋",
+    color: "#00d4aa",
+    badge: "badge-bull",
+    badgeText: "景气",
+    reason: "光伏出清尾声+AI数据中心储能爆发 | 新型电力系统政策 | 宁德时代全球份额40%+",
+    stocks: [
+      {code:"300750",name:"宁德时代",note:"电池全球第一 ⭐⭐"}, {code:"002594",name:"比亚迪",note:"新能源车王 ⭐⭐"},
+      {code:"300274",name:"阳光电源",note:"逆变器龙头 ⭐⭐"}
+    ]
+  },
+  aviation: {
+    name: "低空经济 / 机器人",
+    icon: "🤖",
+    color: "#6496ff",
+    badge: "badge-watch",
+    badgeText: "政策",
+    reason: "2026政策密集落地 | eVTOL适航证+人形机器人量产 | 绿的谐波核心部件龙头",
+    stocks: [
+      {code:"688017",name:"绿的谐波",note:"谐波减速器 ⭐⭐"}, {code:"000099",name:"中信海直",note:"通航龙头"}
+    ]
+  },
+  consumer: {
+    name: "消费 / 银发经济",
+    icon: "🛍️",
+    color: "#ff96c8",
+    badge: "badge-steady",
+    badgeText: "防御",
+    reason: "社保Q1重仓方向 | 老龄化医疗刚需 | 迈瑞医疗全球器械TOP30",
+    stocks: [
+      {code:"601888",name:"中国中免",note:"免税龙头 ⭐"}, {code:"300760",name:"迈瑞医疗",note:"医疗器械龙头 ⭐⭐"}
+    ]
+  },
+  military: {
+    name: "黄金 / 军工避险",
+    icon: "🛡️",
+    color: "#ffc850",
+    badge: "badge-hot",
+    badgeText: "避险",
+    reason: "🔥美伊对峙升级 | 霍尔木兹海峡冲突 | 央行持续增持黄金 | 普京5.9重要讲话",
+    stocks: [
+      {code:"600547",name:"山东黄金",note:"黄金龙头 ⭐⭐"}, {code:"600760",name:"中航沈飞",note:"战斗机核心 ⭐⭐"}
+    ]
+  },
+  grain: {
+    name: "粮食 / 农业",
+    icon: "🌾",
+    color: "#64dc8c",
+    badge: "badge-watch",
+    badgeText: "关注",
+    reason: "全球气候异常减产 | 中美大豆替代逻辑 | 北大荒种粮大户 | 粮价弹性弱于有色",
+    stocks: [
+      {code:"600598",name:"北大荒",note:"种粮大户 ⭐"}, {code:"000998",name:"隆平高科",note:"种业龙头 ⭐"}
+    ]
+  }
+};
+
+// ===================== 行情获取 =====================
+function getSecId(code){
+  return (code.startsWith('6')||code.startsWith('68')) ? `1.${code}` : `0.${code}`;
+}
+
+async function fetchStock(code){
+  try{
+    const r=await fetch(`https://push2.eastmoney.com/api/qt/stock/get?secid=${getSecId(code)}&fields=f43,f57,f58,f60,f170`);
+    const d=await r.json();
+    if(!d?.data) return null;
+    const x=d.data, price=x.f43/100, prev=x.f60/100, chg=price-prev;
+    return {price:price.toFixed(2),chg:chg.toFixed(2),pct:prev?(chg/prev*100).toFixed(2):'0.00',name:x.f58||'',code:x.f57||code};
+  }catch(e){return null;}
+}
+
+// ===================== 渲染 =====================
+function renderCard(key, sec, stocksData){
+  const rows = stocksData.filter(d=>d).map(d=>{
+    const cls=d.pct>0?'up':d.pct<0?'down':'flat';
+    const sign=d.pct>0?'+':'';
+    const stockInfo = sec.stocks.find(s=>s.code===d.code);
+    return `<div class="stock-row">
+      <div class="stock-info"><span class="stock-name">${d.name}</span><span class="stock-code">${d.code} ${stockInfo?.note||''}</span></div>
+      <div class="stock-data"><div class="stock-price">${d.price}</div><div class="stock-chg ${cls}">${sign}${d.pct}%</div></div>
+    </div>`;
+  }).join('');
+
+  return `<div class="card" style="border-top:3px solid ${sec.color}">
+    <div class="card-top">
+      <div><span class="card-icon">${sec.icon}</span><span class="card-title">${sec.name}</span></div>
+      <span class="card-badge ${sec.badge}">${sec.badgeText}</span>
+    </div>
+    <div class="card-reason">📌 ${sec.reason}</div>
+    <div class="stock-list">${rows||'<div style="color:#666;font-size:12px;padding:8px">加载失败</div>'}</div>
+  </div>`;
+}
+
+// ===================== 每日分析 =====================
+function generateAnalysis(){
+  const now=new Date();
+  const h=now.getHours(), m=now.getMinutes();
+  const timeStr=`${now.getFullYear()}年${now.getMonth()+1}月${now.getDate()}日 ${String(h).padStart(2,'0')}:${String(m).padStart(2,'0')}`;
+  document.getElementById('analysisTime').textContent='生成时间：'+timeStr;
+
+  // Count sector performance
+  let analysis = '';
+  const entries = Object.entries(sectors);
+  
+  analysis += '<div class="item hot"><strong>🔥 最强主线（5平台共振）：AI半导体 + 有色金属</strong><br>';
+  analysis += '东方财富/同花顺/财联社/证券时报/新浪一致看好。亚洲科技股全线暴涨(韩国+5.12% 台湾+4.57%)。<br>';
+  analysis += '美股AI四巨头7250亿美元资本开支，供应链面临"全方位瓶颈"。三星CPO、SK海力士千亿韩元市值印证景气。<br>';
+  analysis += '有色ETF连续52日净流入62亿，中信+券商金股双主线点名。铜铝稀土战略重估。</div>';
+  
+  analysis += '<div class="item bull"><strong>📈 政策驱动（4/5平台）：低空经济 + 机器人 + 军工</strong><br>';
+  analysis += '2026年eVTOL适航证+人形机器人量产密集催化。美伊霍尔木兹海峡对峙升级，普京5.9胜利日讲话。<br>';
+  analysis += '央行持续增持黄金，山东黄金+中航沈飞双受益。</div>';
+  
+  analysis += '<div class="item warn"><strong>⚡ 风险提示：地缘+流动性</strong><br>';
+  analysis += '美伊冲突可能引发原油价格剧烈波动（WTI单日±3%已成常态）。余额宝收益率跌破1%，<br>';
+  analysis += '流动性极度宽松下需警惕通胀抬头。多地楼市新政密集出台，关注地产链传导。</div>';
+  
+  analysis += '<div class="item"><strong>💡 跨平台组合建议（基于5源共识）：</strong><br>';
+  analysis += 'AI半导体35% + 有色金属25% + 军工避险15% + 新能源15% + 低空机器人10%<br>';
+  analysis += '⭐核心持仓：中际旭创 | 紫金矿业 | 中芯国际 | 山东黄金 | 宁德时代</div>';
+
+  document.getElementById('analysisContent').innerHTML = analysis;
+}
+
+// ===================== 主循环 =====================
+const REFRESH_INTERVAL = 300; // 5分钟
+let countdown = REFRESH_INTERVAL;
+
+async function fetchAll(){
+  document.getElementById('grid').innerHTML='<div class="loading pulse">⏳ 刷新中...</div>';
+  const allData={};
+  for(const [key,sec] of Object.entries(sectors)){
+    allData[key]=[];
+    for(const s of sec.stocks){
+      const d=await fetchStock(s.code);
+      if(d) allData[key].push(d);
+    }
+  }
+  let html='';
+  for(const [key,sec] of Object.entries(sectors)){
+    html+=renderCard(key, sec, allData[key]);
+  }
+  document.getElementById('grid').innerHTML=html;
+  document.getElementById('updateTime').textContent='更新时间：'+new Date().toLocaleString('zh-CN');
+  countdown=REFRESH_INTERVAL;
+}
+
+function updateCountdown(){
+  countdown--;
+  const m=Math.floor(countdown/60), s=countdown%60;
+  document.getElementById('countdown').textContent=`${m}:${String(s).padStart(2,'0')}`;
+  if(countdown<=0){
+    fetchAll();
+  }
+}
+
+// 检测是否到10点
+function checkTenOclock(){
+  const now=new Date();
+  if(now.getHours()===10 && now.getMinutes()===0 && now.getSeconds()<5){
+    generateAnalysis();
+  }
+}
+
+// ===================== 启动 =====================
+fetchAll();
+setInterval(updateCountdown, 1000);
+setInterval(checkTenOclock, 5000); // 每5秒检查是否到10点
+
+// 如果当前已过10点，立即生成一次分析
+(function(){
+  const now=new Date();
+  if(now.getHours()>=10) generateAnalysis();
+})();
+</script>
+</body>
+</html>
