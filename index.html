@@ -6,56 +6,56 @@
 <title>A股行业监控面板 v2</title>
 <style>
 *{margin:0;padding:0;box-sizing:border-box}
-body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;background:#0b0e14;color:#d0d0d0;padding:20px;min-height:100vh}
+body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;background:#f0f4f8;color:#333;padding:20px;min-height:100vh}
 .topbar{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;margin-bottom:16px}
-h1{color:#f0b90b;font-size:22px}
-.status{font-size:11px;color:#888}
-.status span{color:#00d4aa;margin:0 4px}
-.refresh-bar{display:flex;align-items:center;gap:10px;background:#1a1d2b;border-radius:8px;padding:8px 14px;font-size:12px}
-.refresh-bar .countdown{color:#f0b90b;font-weight:600}
-.btn{background:#f0b90b;color:#000;border:none;padding:6px 14px;border-radius:6px;cursor:pointer;font-weight:600;font-size:12px}
-.btn:hover{background:#ffca2c}
-.btn-sm{background:#2a2d3b;color:#ccc;font-size:11px;padding:4px 10px}
+h1{color:#1a73e8;font-size:22px}
+.status{font-size:11px;color:#777}
+.status span{color:#1a73e8;margin:0 4px}
+.refresh-bar{display:flex;align-items:center;gap:10px;background:#fff;border-radius:8px;padding:8px 14px;font-size:12px;box-shadow:0 1px 3px rgba(0,0,0,.08)}
+.refresh-bar .countdown{color:#1a73e8;font-weight:600}
+.btn{background:#1a73e8;color:#fff;border:none;padding:6px 14px;border-radius:6px;cursor:pointer;font-weight:600;font-size:12px}
+.btn:hover{background:#1557b0}
+.btn-sm{background:#e8f0fe;color:#1a73e8;font-size:11px;padding:4px 10px;border-radius:6px;border:none}
 
 /* Sector cards */
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(380px,1fr));gap:14px;margin-bottom:20px}
-.card{background:#13161f;border-radius:12px;padding:16px;border:1px solid #1f2230;transition:border .3s}
-.card:hover{border-color:#333}
+.card{background:#fff;border-radius:12px;padding:16px;border:1px solid #e0e6ed;box-shadow:0 2px 8px rgba(0,0,0,.06);transition:box-shadow .3s}
+.card:hover{box-shadow:0 4px 16px rgba(0,0,0,.1)}
 .card-top{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:10px}
 .card-icon{font-size:22px;margin-right:8px}
-.card-title{font-size:15px;font-weight:700;color:#fff}
-.card-reason{font-size:11px;color:#999;margin-top:3px;line-height:1.4}
+.card-title{font-size:15px;font-weight:700;color:#1a1a2e}
+.card-reason{font-size:11px;color:#666;margin-top:3px;line-height:1.4}
 .card-badge{font-size:10px;padding:3px 8px;border-radius:10px;white-space:nowrap}
-.badge-hot{background:rgba(255,71,87,.2);color:#ff4757}
-.badge-bull{background:rgba(240,185,11,.2);color:#f0b90b}
-.badge-steady{background:rgba(0,212,170,.2);color:#00d4aa}
-.badge-watch{background:rgba(100,150,255,.2);color:#6496ff}
+.badge-hot{background:rgba(255,71,87,.1);color:#d63031}
+.badge-bull{background:rgba(240,185,11,.15);color:#b8860b}
+.badge-steady{background:rgba(0,180,140,.12);color:#008060}
+.badge-watch{background:rgba(26,115,232,.1);color:#1a73e8}
 
-.stock-list{border-top:1px solid #1a1d2b;padding-top:8px}
-.stock-row{display:flex;justify-content:space-between;align-items:center;padding:6px 0;border-bottom:1px solid #11131a;font-size:13px}
+.stock-list{border-top:1px solid #eef1f5;padding-top:8px}
+.stock-row{display:flex;justify-content:space-between;align-items:center;padding:6px 0;border-bottom:1px solid #f0f3f7;font-size:13px}
 .stock-row:last-child{border:none}
 .stock-info{display:flex;flex-direction:column}
-.stock-name{color:#ddd;font-weight:500}
-.stock-code{color:#555;font-size:10px}
+.stock-name{color:#2d3436;font-weight:500}
+.stock-code{color:#999;font-size:10px}
 .stock-data{text-align:right}
-.stock-price{font-weight:600;font-size:13px;color:#eee}
+.stock-price{font-weight:600;font-size:13px;color:#1a1a2e}
 .stock-chg{font-size:11px}
-.up{color:#00d4aa}
-.down{color:#ff4757}
-.flat{color:#777}
+.up{color:#00b894}
+.down{color:#d63031}
+.flat{color:#999}
 
 /* Daily analysis */
-.analysis{background:#13161f;border:1px solid #f0b90b33;border-radius:12px;padding:18px;margin-top:20px}
-.analysis h2{font-size:16px;color:#f0b90b;margin-bottom:10px}
-.analysis .time{font-size:11px;color:#666}
-.analysis .content{font-size:13px;line-height:1.7;color:#bbb}
-.analysis .item{margin:6px 0;padding-left:12px;border-left:2px solid #333}
-.analysis .item.hot{border-left-color:#ff4757}
-.analysis .item.bull{border-left-color:#f0b90b}
-.analysis .item.warn{border-left-color:#ff8c3c}
+.analysis{background:#fff;border:1px solid #e0e6ed;border-radius:12px;padding:18px;margin-top:20px;box-shadow:0 2px 8px rgba(0,0,0,.04)}
+.analysis h2{font-size:16px;color:#1a73e8;margin-bottom:10px}
+.analysis .time{font-size:11px;color:#999}
+.analysis .content{font-size:13px;line-height:1.7;color:#444}
+.analysis .item{margin:6px 0;padding-left:12px;border-left:2px solid #e0e6ed}
+.analysis .item.hot{border-left-color:#d63031;background:#fff5f5;padding:8px 12px;border-radius:0 6px 6px 0}
+.analysis .item.bull{border-left-color:#f0b90b;background:#fffdf5;padding:8px 12px;border-radius:0 6px 6px 0}
+.analysis .item.warn{border-left-color:#e17055;background:#fffaf5;padding:8px 12px;border-radius:0 6px 6px 0}
 
-.footer{text-align:right;font-size:10px;color:#444;margin-top:12px}
-.loading{text-align:center;color:#666;padding:40px;font-size:13px}
+.footer{text-align:right;font-size:10px;color:#bbb;margin-top:12px}
+.loading{text-align:center;color:#999;padding:40px;font-size:13px}
 @keyframes pulse{0%,100%{opacity:1}50%{opacity:.6}}
 .pulse{animation:pulse 2s infinite}
 </style>
